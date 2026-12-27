@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 from .boards import Board, ClassicBoard, DuetBoard
 
 
@@ -12,10 +14,10 @@ class BoardFactory:
     }
 
     @classmethod
-    def create(cls, mode: str) -> Board:
+    def create(cls, mode: str, **kwargs: Any) -> Board:
         key = mode.strip().lower()
         if key not in cls._MODES:
             available = ", ".join(cls._MODES.keys())
             raise ValueError(f"Unknown mode '{mode}'. Available modes: {available}.")
-        return cls._MODES[key]()
+        return cls._MODES[key](**kwargs)
 

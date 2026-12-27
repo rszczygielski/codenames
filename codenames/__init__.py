@@ -3,6 +3,7 @@ from .factory import BoardFactory
 from .mailer import BoardEmailSender, EmailConfig
 from .models import TileType
 from .renderer import BoardImageRenderer
+from .service import BoardService, GeneratedBatch
 
 __all__ = [
     "TileType",
@@ -14,4 +15,7 @@ __all__ = [
     "BoardImageRenderer",
     "EmailConfig",
     "BoardEmailSender",
+    "BoardService",
+    "GeneratedBatch",
 ]
+

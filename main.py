@@ -1,16 +1,9 @@
 from __future__ import annotations
 
-from datetime import datetime
 from pathlib import Path
 import smtplib
 
-from codenames import (
-    BoardEmailSender,
-    BoardFactory,
-    BoardImageRenderer,
-    DuetBoard,
-    EmailConfig,
-)
+from codenames import BoardService, DuetBoard, GeneratedBatch
 
 PROJECT_ROOT = Path(__file__).resolve().parent
 OUTPUT_DIR = PROJECT_ROOT / "output"
@@ -50,73 +43,36 @@ def prompt_yes_no(prompt: str, default: bool = False) -> bool:
         print("Please answer 'y' or 'n'.")
 
 
-def send_generated_boards(mode: str, generated_files: list[Path]) -> None:
-    """Loads SMTP settings from .env and dispatches generated PNGs via email."""
+def handle_email_delivery(service: BoardService, batch: GeneratedBatch) -> None:
+    """Prompts for recipient addresses and dispatches the batch via BoardService."""
     try:
-        config = EmailConfig.from_env(ENV_FILE)
-    except ValueError as exc:
-        print(f"\nEmail configuration error: {exc}")
-        print(f"Copy .env.example to {ENV_FILE.name} and fill in your SMTP credentials.")
-        return
-
-    sender = BoardEmailSender(config)
-
-    try:
-        if mode == "duet":
-            side_a_files = [p for p in generated_files if p.stem.endswith("_side_A")]
-            side_b_files = [p for p in generated_files if p.stem.endswith("_side_B")]
-
+        if batch.mode == "duet":
             print("\nEnter emails for Duet players (leave blank to skip a side):")
             email_a = input("  Player A email: ").strip()
             email_b = input("  Player B email: ").strip()
-
-            if email_a and side_a_files:
-                sender.send_boards(
-                    recipients=[email_a],
-                    subject=f"Codenames Duet - Player A ({len(side_a_files)} board(s))",
-                    body="Attached are your Player A key card(s). Do not share with Player B!",
-                    image_paths=side_a_files,
-                )
-                print(f"Sent {len(side_a_files)} Side A file(s) to {email_a}.")
-
-            if email_b and side_b_files:
-                sender.send_boards(
-                    recipients=[email_b],
-                    subject=f"Codenames Duet - Player B ({len(side_b_files)} board(s))",
-                    body="Attached are your Player B key card(s). Do not share with Player A!",
-                    image_paths=side_b_files,
-                )
-                print(f"Sent {len(side_b_files)} Side B file(s) to {email_b}.")
-
-            if not email_a and not email_b:
-                print("No recipient emails provided. Skipping email delivery.")
+            sent = service.send_duet_batch(batch, email_a=email_a, email_b=email_b)
+            for entry in sent:
+                print(f"Sent: {entry}")
         else:
             raw_recipients = input(
                 "\nEnter recipient email(s) (comma-separated for both Spymasters): "
             ).strip()
             recipients = [addr.strip() for addr in raw_recipients.split(",") if addr.strip()]
-            if not recipients:
-                print("No recipient emails provided. Skipping email delivery.")
-                return
-
-            sender.send_boards(
-                recipients=recipients,
-                subject=f"Codenames Classic ({len(generated_files)} board(s))",
-                body="Attached are the generated Codenames Classic key card(s).",
-                image_paths=generated_files,
-            )
-            print(f"Sent {len(generated_files)} board(s) to: {', '.join(recipients)}.")
+            sent_to = service.send_classic_batch(batch, recipients)
+            print(f"Sent {len(batch.files)} board(s) to: {', '.join(sent_to)}")
+    except ValueError as exc:
+        print(f"\nEmail skipped/configuration error: {exc}")
     except smtplib.SMTPAuthenticationError:
         print(
             "\nSMTP authentication failed. Check SMTP_EMAIL and SMTP_PASSWORD in .env "
-            "(for Gmail/iCloud, use an App Password instead of your account password)."
+            "(for Gmail/iCloud, use an App Password)."
         )
     except (smtplib.SMTPException, OSError) as exc:
         print(f"\nFailed to send email: {exc}")
 
 
 def main() -> None:
-    print("=== Codenames Board Generator ===")
+    print("=== Codenames Board Generator (CLI) ===")
     print("Game modes:")
     print("  1 - Classic (1 assassin, 2 team colors)")
     print("  2 - Duet (3 assassins, 1 color - synchronized Player A & B)")
@@ -138,32 +94,28 @@ def main() -> None:
         raw_side = input("Terminal view for Duet (A / B / both) [both]: ").strip().upper()
         duet_terminal_side = raw_side if raw_side in ("A", "B") else "both"
 
-    renderer = BoardImageRenderer(output_dir=OUTPUT_DIR)
-    batch_id = datetime.now().strftime("%Y%m%d_%H%M%S")
-    generated_files: list[Path] = []
+    service = BoardService(output_dir=OUTPUT_DIR, env_file=ENV_FILE)
+    batch = service.generate_batch(
+        mode=mode,
+        count=count,
+        save_images=output_mode in ("image", "both"),
+    )
 
-    for idx in range(1, count + 1):
-        board = BoardFactory.create(mode)
-
-        if output_mode in ("terminal", "both"):
+    if output_mode in ("terminal", "both"):
+        for idx, board in enumerate(batch.boards, start=1):
             print(f"\n--- Board #{idx} ---")
             if isinstance(board, DuetBoard):
                 board.display_terminal(side=duet_terminal_side)
             else:
                 board.display_terminal()
 
-        if output_mode in ("image", "both"):
-            base_name = f"{mode}_{batch_id}_{idx:02d}"
-            paths = renderer.save_board(board, base_filename=base_name)
-            generated_files.extend(paths)
-
-    if generated_files:
-        print(f"\nSaved {len(generated_files)} PNG file(s) to: {OUTPUT_DIR}")
-        for path in generated_files:
+    if batch.files and batch.batch_dir is not None:
+        print(f"\nSaved {len(batch.files)} PNG file(s) to: {batch.batch_dir}")
+        for path in batch.files:
             print(f"  - {path.name}")
 
         if prompt_yes_no("\nSend generated PNGs via email?", default=False):
-            send_generated_boards(mode, generated_files)
+            handle_email_delivery(service, batch)
 
 
 if __name__ == "__main__":
@@ -171,3 +123,4 @@ if __name__ == "__main__":
         main()
     except KeyboardInterrupt:
         print("\nCancelled by user.")
+

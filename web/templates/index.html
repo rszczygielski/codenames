@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="card">
+  <form method="POST" action="{{ url_for('web.generate') }}" class="form-grid">
+    <div class="field">
+      <label for="mode">Game Mode</label>
+      <select id="mode" name="mode">
+        <option value="classic">Classic (1 assassin, 2 team colors)</option>
+        <option value="duet">Duet (3 assassins, 1 color - Player A &amp; B)</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="count">Number of Boards (1–20)</label>
+      <input id="count" name="count" type="number" min="1" max="20" value="1" required />
+    </div>
+
+    <div class="field checkbox-field hidden" id="duet-options">
+      <label class="checkbox-label">
+        <input type="checkbox" name="rotate_side_b" checked />
+        Rotate Side B 180° (for players sitting across from each other)
+      </label>
+    </div>
+
+    <div class="field">
+      <label>Delivery Method</label>
+      <div class="radio-group">
+        <label class="radio-pill">
+          <input type="radio" name="delivery" value="download" checked />
+          Download from page
+        </label>
+        <label class="radio-pill">
+          <input type="radio" name="delivery" value="email" />
+          Send via Email only
+        </label>
+        <label class="radio-pill">
+          <input type="radio" name="delivery" value="both" />
+          Both (Email + Download)
+        </label>
+      </div>
+    </div>
+
+    <div id="email-section" class="email-box hidden">
+      <div id="classic-email-fields" class="field">
+        <label for="recipients">Recipient Email(s)</label>
+        <input
+          id="recipients"
+          name="recipients"
+          type="text"
+          placeholder="spymaster1@example.com, spymaster2@example.com"
+        />
+        <small>Separate multiple addresses with commas.</small>
+      </div>
+
+      <div id="duet-email-fields" class="duet-emails hidden">
+        <div class="field">
+          <label for="email_a">Player A Email (gets Side A only)</label>
+          <input id="email_a" name="email_a" type="email" placeholder="player.a@example.com" />
+        </div>
+        <div class="field">
+          <label for="email_b">Player B Email (gets Side B only)</label>
+          <input id="email_b" name="email_b" type="email" placeholder="player.b@example.com" />
+        </div>
+      </div>
+    </div>
+
+    <button type="submit" class="btn-primary">Generate Boards</button>
+  </form>
+</section>
+
+{% if batch %}
+<section class="card results">
+  <div class="results-header">
+    <h2>Generated Files</h2>
+    <a class="btn-secondary" href="{{ url_for('web.download_zip', batch_id=batch.batch_id) }}">
+      Download All (.zip)
+    </a>
+  </div>
+
+  {% if batch.mode == "duet" %}
+    <p class="hint">
+      Previews are hidden so players cannot accidentally peek at each other's key cards.
+    </p>
+    <div class="duet-columns">
+      <div>
+        <h3>Player A</h3>
+        <ul class="file-list">
+          {% for filename in batch.side_a_files %}
+            <li>
+              <a href="{{ url_for('web.download_file', batch_id=batch.batch_id, filename=filename) }}">
+                {{ filename }}
+              </a>
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
+      <div>
+        <h3>Player B</h3>
+        <ul class="file-list">
+          {% for filename in batch.side_b_files %}
+            <li>
+              <a href="{{ url_for('web.download_file', batch_id=batch.batch_id, filename=filename) }}">
+                {{ filename }}
+              </a>
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  {% else %}
+    <ul class="file-list">
+      {% for filename in batch.files %}
+        <li>
+          <a href="{{ url_for('web.download_file', batch_id=batch.batch_id, filename=filename) }}">
+            {{ filename }}
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+</section>
+{% endif %}
+
+<script>
+  const modeSelect = document.getElementById("mode");
+  const duetOptions = document.getElementById("duet-options");
+  const emailSection = document.getElementById("email-section");
+  const classicEmails = document.getElementById("classic-email-fields");
+  const duetEmails = document.getElementById("duet-email-fields");
+  const deliveryRadios = document.querySelectorAll('input[name="delivery"]');
+
+  function updateFormVisibility() {
+    const isDuet = modeSelect.value === "duet";
+    const selectedDelivery = document.querySelector('input[name="delivery"]:checked').value;
+    const needsEmail = selectedDelivery === "email" || selectedDelivery === "both";
+
+    duetOptions.classList.toggle("hidden", !isDuet);
+    emailSection.classList.toggle("hidden", !needsEmail);
+    classicEmails.classList.toggle("hidden", isDuet);
+    duetEmails.classList.toggle("hidden", !isDuet);
+  }
+
+  modeSelect.addEventListener("change", updateFormVisibility);
+  deliveryRadios.forEach((radio) => radio.addEventListener("change", updateFormVisibility));
+  updateFormVisibility();
+</script>
+{% endblock %}
+
