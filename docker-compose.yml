@@ -1,0 +1,13 @@
+services:
+  codenames:
+    build: .
+    container_name: codenames
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    env_file:
+      - .env
+    volumes:
+      - ./data:/app/data:ro
+      - ./output:/app/output
+
