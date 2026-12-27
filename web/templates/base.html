@@ -3,15 +3,38 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Codenames Board Generator</title>
+  <title>{% block title %}Codenames{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+  {% block extra_head %}{% endblock %}
 </head>
 <body>
-  <main class="container">
-    <header class="page-header">
-      <h1>Codenames Board Generator</h1>
-      <p>Generate Classic and Duet key cards as PNGs or send them directly via email.</p>
-    </header>
+  <nav class="top-nav">
+    <div class="nav-inner">
+      <a class="nav-brand" href="{{ url_for('web.index') }}">Codenames</a>
+      <div class="nav-links">
+        <a
+          href="{{ url_for('web.index') }}"
+          class="{% if request.endpoint and request.endpoint.startswith('web.') %}active{% endif %}"
+        >
+          Key Generator
+        </a>
+        <a
+          href="{{ url_for('table.table_view') }}"
+          class="{% if request.endpoint and request.endpoint.startswith('table.') %}active{% endif %}"
+        >
+          Interactive Table
+        </a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container {% block container_class %}{% endblock %}">
+    {% block page_header %}
+      <header class="page-header">
+        <h1>Codenames Board Generator</h1>
+        <p>Generate Classic and Duet key cards as PNGs or send them directly via email.</p>
+      </header>
+    {% endblock %}
 
     {% with messages = get_flashed_messages(with_categories=true) %}
       {% if messages %}
@@ -25,6 +48,8 @@
 
     {% block content %}{% endblock %}
   </main>
+
+  {% block extra_scripts %}{% endblock %}
 </body>
 </html>
 

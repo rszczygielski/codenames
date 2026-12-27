@@ -4,6 +4,7 @@ from .mailer import BoardEmailSender, EmailConfig
 from .models import TileType
 from .renderer import BoardImageRenderer
 from .service import BoardService, GeneratedBatch
+from .words import WordBoard, WordListRepository
 
 __all__ = [
     "TileType",
@@ -17,5 +18,6 @@ __all__ = [
     "BoardEmailSender",
     "BoardService",
     "GeneratedBatch",
+    "WordListRepository",
+    "WordBoard",
 ]
-

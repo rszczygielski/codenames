@@ -11,6 +11,7 @@ from .boards import Board
 from .factory import BoardFactory
 from .mailer import BoardEmailSender, EmailConfig
 from .renderer import BoardImageRenderer
+from .words import WordBoard, WordListRepository
 
 
 @dataclass(frozen=True)
@@ -35,12 +36,30 @@ class GeneratedBatch:
 class BoardService:
     """
     Application service coordinating board generation, PNG rendering,
-    ZIP archiving, and email delivery for both CLI and Web interfaces.
+    ZIP archiving, word boards, and email delivery for both CLI and Web interfaces.
     """
 
-    def __init__(self, output_dir: Path, env_file: Path) -> None:
+    def __init__(
+        self,
+        output_dir: Path,
+        env_file: Path,
+        data_dir: Path | None = None,
+    ) -> None:
         self.output_dir = Path(output_dir)
         self.env_file = Path(env_file)
+        self.data_dir = (
+            Path(data_dir) if data_dir is not None else self.output_dir.parent / "data"
+        )
+        self.word_repo = WordListRepository(self.data_dir)
+
+    def list_wordlists(self) -> list[str]:
+        """Lists available word dictionary files."""
+        return self.word_repo.list_available()
+
+    def generate_word_board(self, wordlist: str = "wordlist_pl.txt") -> WordBoard:
+        """Draws 25 unique words from the specified wordlist."""
+        pool = self.word_repo.load(wordlist)
+        return WordBoard.from_words(pool, source=wordlist)
 
     def generate_batch(
         self,

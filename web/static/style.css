@@ -21,10 +21,61 @@ body {
   line-height: 1.5;
 }
 
+.top-nav {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.nav-inner {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 0.75rem 1.25rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+
+.nav-brand {
+  color: var(--text);
+  text-decoration: none;
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+
+.nav-links {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.nav-links a {
+  color: var(--muted);
+  text-decoration: none;
+  padding: 0.4rem 0.85rem;
+  border-radius: 8px;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.nav-links a:hover {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.nav-links a.active {
+  color: #fff;
+  background: var(--accent);
+}
+
 .container {
   max-width: 700px;
   margin: 2.5rem auto;
   padding: 0 1.25rem;
+}
+
+.container-wide {
+  max-width: 1220px;
+  margin: 1rem auto 1.5rem;
 }
 
 .page-header {
@@ -222,7 +273,7 @@ select {
 }
 
 .hidden {
-  display: none;
+  display: none !important;
 }
 
 @media (max-width: 600px) {
@@ -231,5 +282,4 @@ select {
     grid-template-columns: 1fr;
   }
 }
-
 

@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+
+{% block title %}Interactive Table — Codenames{% endblock %}
+{% block container_class %}container-wide{% endblock %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='table.css') }}" />
+{% endblock %}
+
+{% block page_header %}{% endblock %}
+
+{% block content %}
+  {% if error_message %}
+    <div class="alert alert-error">{{ error_message }}</div>
+  {% else %}
+    <section class="table-toolbar card">
+      <div class="toolbar-group">
+        <div class="mode-switch" role="group" aria-label="Game mode">
+          <button type="button" class="mode-btn active" data-mode="duet">Duet</button>
+          <button type="button" class="mode-btn" data-mode="classic">Classic</button>
+        </div>
+
+        {% if wordlists|length > 1 %}
+          <select id="wordlist-select" aria-label="Wordlist">
+            {% for wl in wordlists %}
+              <option value="{{ wl }}" {% if wl == selected_wordlist %}selected{% endif %}>
+                {{ wl }}
+              </option>
+            {% endfor %}
+          </select>
+        {% else %}
+          <input type="hidden" id="wordlist-select" value="{{ selected_wordlist }}" />
+        {% endif %}
+      </div>
+
+      <div class="toolbar-group toolbar-stats" id="table-stats"></div>
+
+      <div class="toolbar-group">
+        <button type="button" id="btn-undo" class="btn-secondary" disabled>Undo</button>
+        <button type="button" id="btn-clear-marks" class="btn-secondary">Reset Marks</button>
+        <button type="button" id="btn-new-board" class="btn-primary">New Words</button>
+        <button type="button" id="btn-fullscreen" class="btn-secondary" title="Toggle Fullscreen">
+          Fullscreen
+        </button>
+      </div>
+    </section>
+
+    <section class="duet-tokens-bar card" id="duet-tokens-bar">
+      <span class="tokens-label">Time Tokens:</span>
+      <div class="tokens-dots" id="tokens-dots"></div>
+      <div class="tokens-controls">
+        <button type="button" id="btn-token-use" class="btn-secondary btn-sm">-1 Turn</button>
+        <button type="button" id="btn-token-add" class="btn-secondary btn-sm">+1</button>
+        <button type="button" id="btn-token-reset" class="btn-secondary btn-sm">Reset (9)</button>
+      </div>
+    </section>
+
+    {% include "components/word_grid.html" %}
+
+    <!-- Quick card action modal (touch-friendly, prevents accidental misclicks) -->
+    <div id="card-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-sheet">
+        <div class="modal-header">
+          <h2 id="modal-word-title">WORD</h2>
+          <button type="button" id="modal-close" class="modal-close" aria-label="Close">×</button>
+        </div>
+        <div id="modal-actions" class="modal-actions"></div>
+      </div>
+    </div>
+
+    <div
+      id="table-bootstrap"
+      class="hidden"
+      data-api-new-url="{{ url_for('table.api_new_table') }}"
+      data-initial-words="{{ initial_words | tojson | forceescape }}"
+      data-initial-wordlist="{{ selected_wordlist }}"
+    ></div>
+  {% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+  {% if not error_message %}
+    <script src="{{ url_for('static', filename='table.js') }}"></script>
+    <script>
+      const bootstrapEl = document.getElementById("table-bootstrap");
+      const tableApp = new InteractiveWordTable({
+        gridEl: document.getElementById("word-grid"),
+        statsEl: document.getElementById("table-stats"),
+        tokensBarEl: document.getElementById("duet-tokens-bar"),
+        tokensDotsEl: document.getElementById("tokens-dots"),
+        modalEl: document.getElementById("card-modal"),
+        modalTitleEl: document.getElementById("modal-word-title"),
+        modalActionsEl: document.getElementById("modal-actions"),
+        modalCloseEl: document.getElementById("modal-close"),
+        wordlistSelectEl: document.getElementById("wordlist-select"),
+        undoBtnEl: document.getElementById("btn-undo"),
+        clearMarksBtnEl: document.getElementById("btn-clear-marks"),
+        newBoardBtnEl: document.getElementById("btn-new-board"),
+        fullscreenBtnEl: document.getElementById("btn-fullscreen"),
+        modeBtnEls: document.querySelectorAll(".mode-btn"),
+        tokenUseBtnEl: document.getElementById("btn-token-use"),
+        tokenAddBtnEl: document.getElementById("btn-token-add"),
+        tokenResetBtnEl: document.getElementById("btn-token-reset"),
+        apiNewUrl: bootstrapEl.dataset.apiNewUrl,
+        initialWords: JSON.parse(bootstrapEl.dataset.initialWords),
+        initialWordlist: bootstrapEl.dataset.initialWordlist,
+      });
+      tableApp.init();
+    </script>
+  {% endif %}
+{% endblock %}
+
+
